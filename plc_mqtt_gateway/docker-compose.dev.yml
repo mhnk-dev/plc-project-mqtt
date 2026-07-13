@@ -1,0 +1,36 @@
+services:
+  mqtt-broker:
+    image: eclipse-mosquitto:2
+    container_name: mqtt-broker-dev
+    restart: always
+
+    ports:
+      - "1883:1883"
+
+    volumes:
+      - ./mosquitto/config:/mosquitto/config
+      - ./mosquitto/data:/mosquitto/data
+      - ./mosquitto/log:/mosquitto/log
+
+  postgres:
+    image: postgres:17
+    container_name: plc-postgres-dev
+    restart: always
+
+    environment:
+      POSTGRES_USER: plcuser
+      POSTGRES_PASSWORD: plcpassword
+      POSTGRES_DB: plc_gateway
+
+    ports:
+      - "5432:5432"
+
+    volumes:
+      - ./postgres/data:/var/lib/postgresql/data
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U plcuser -d plc_gateway"]
+      interval: 5s
+      timeout: 5s
+      retries: 10

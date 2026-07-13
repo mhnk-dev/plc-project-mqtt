@@ -1,0 +1,9 @@
+{
+    "plc": "S7-1500",
+    "io": {
+        "sensor": true,
+        "camera": true,
+        "light": true
+    },
+    "last_update": "2026-07-13 11:54:48"
+}

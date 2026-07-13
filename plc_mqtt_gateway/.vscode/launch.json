@@ -1,0 +1,20 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Debug PLC Gateway",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/app/main.py",
+            "console": "integratedTerminal",
+            "preLaunchTask": "Start Docker Dev Environment",
+            "env": {
+                "POSTGRES_HOST": "localhost",
+                "POSTGRES_DB": "plc_gateway",
+                "POSTGRES_USER": "plcuser",
+                "POSTGRES_PASSWORD": "plcpassword",
+                "MQTT_HOST": "localhost"
+            }
+        }
+    ]
+}

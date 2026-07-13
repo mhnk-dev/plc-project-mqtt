@@ -1,0 +1,148 @@
+---------------------------------- final to run
+docker compose down
+docker compose up --build
+
+----------------------------------
+docker compose -f docker-compose.dev.yml up
+docker compose -f docker-compose.dev.yml down 
+---------------------------------- old run
+
+docker compose down
+docker build -t plc-mqtt-gateway .
+docker compose up --build
+docker compose up
+
+---------------------------------- create tables
+
+docker cp db/schema.sql plc-postgres:/schema.sql
+
+docker exec -it plc-postgres psql -U plcuser -d plc_gateway -f /schema.sql
+
+---------------------------------- check tables
+
+docker exec -it plc-postgres psql -U plcuser -d plc_gateway
+
+\dt
+
+---------------------------------- add data to  tables
+
+docker exec -it plc-postgres psql -U plcuser -d plc_gateway
+
+INSERT INTO plcs
+(name, ip, rack, slot)
+VALUES
+('Main PLC','192....',0,1);
+
+SELECT * FROM plcs;
+
+INSERT INTO tags
+(
+plc_id,
+name,
+db_number,
+byte_number,
+bit_number,
+data_type,
+writable
+)
+VALUES
+
+(1,'sensor',1,0,0,'bool',true),
+
+(1,'camera',1,0,1,'bool',false),
+
+(1,'light',1,0,2,'bool',false);
+
+SELECT * FROM tags;
+
+---------------------------------- for test
+docker exec -it mqtt-broker sh
+
+mosquitto_pub \
+-t factory/line1/cmd \
+-m '{"command":"write","tag":"sensor","value":false}'
+
+
+---------------------------------- check  mosquitto db data
+docker exec -it mqtt-broker sh
+strings /mosquitto/data/mosquitto.db
+
+tree /F /A > structure.txt
+---------------------------------- expoert project content
+
+$Output = "project_dump.txt"
+
+tree /F /A | Out-File $Output
+
+"`n`n================ FILE CONTENTS ================`n" | Add-Content $Output
+
+Get-ChildItem -Recurse -File |
+Where-Object {
+    $_.Name -ne "project_dump.txt" -and
+    $_.FullName -notmatch "\\(node_modules|bin|obj|dist|build|\.git|\.vs)\\"
+} |
+ForEach-Object {
+    "`n`n===== $($_.FullName) =====`n" | Add-Content $Output
+    try {
+        Get-Content $_.FullName -Raw | Add-Content $Output
+    }
+    catch {
+        "[Binary or unreadable file]" | Add-Content $Output
+    }
+}
+----------------------------------
+
+docker exec -it plc-postgres psql -U plcuser -d plc_gateway
+\i /path/schema.sql
+
+
+
+---------------------------------- for control
+
+docker logs -f gateway-test
+docker stop gateway-test
+docker network ls
+docker network rm plcmqttgateway_default
+
+---------------------------------- to read or write
+
+docker exec -it mqtt-broker mosquitto_sub -t factory/line1/io
+docker exec -it mqtt-broker mosquitto_pub -t factory/line1/cmd -m "{\"command\":\"write\",\"tag\":\"sensor\",\"value\":true}"
+docker exec -it mqtt-broker mosquitto_pub -t factory/line1/cmd -m "{\"command\":\"write\",\"tag\":\"sensor\",\"value\":false}"
+
+---------------------------------- clean docker
+docker stop $(docker ps -aq)
+docker rm -f $(docker ps -aq)
+docker rmi -f $(docker images -aq)
+docker volume rm $(docker volume ls -q)
+docker system prune -a --volumes
+
+---------------------
+docker build -t plc .
+
+---------------------
+
+docker buildx build --platform linux/amd64,linux/arm64 -t plc .
+
+docker build --platform linux/amd64 -t plc .
+
+docker build --platform linux/arm64 -t plc .
+---------------------
+
+docker run --name my_plc -p 8000:8000 -v %cd%/lib:/app/lib plc
+
+
+---------------------
+
+docker save -o plc.tar plc
+
+---------------------
+
+docker load -i plc.tar 
+---------------------
+docker run -p 8000:8000 plc
+
+docker run --name my_plc -p 8000:8000 plc
+---------------------
+
+
