@@ -10,7 +10,7 @@ void main() {
       create: (_) {
         final provider = PlcProvider(mqtt);
 
-        mqtt.connect("192....");
+        mqtt.connect('localhost');
 
         provider.start();
 
